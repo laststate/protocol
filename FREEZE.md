@@ -1,6 +1,10 @@
 # LEP v2.0.0 — Frozen (reference, not a product)
 
-> Decision 2026-08-26: LEP is a reference contract. Latch 1.0 is the product. Relay/Trace are reference gateway/cloud that consume LEP, not SKUs.
+> Decision 2026-08-26 (superseded 2026-11-30): LEP remains an **open standard /
+> reference contract**, but Relay and Trace **are products (SKUs)**, not mere
+> references. Latch 1.0 is the product for the device side. The authoritative
+> commercial SKU tree is `laststate/docs/POSITIONING.md`; the authoritative
+> wire-version contract is `laststate/docs/compatibility.md`.
 
 - **Version:** `VERSION` = 2.0.0 (see `spec/lep-v2.md`, `spec/lep-v1.md`)
 - **Rule:** no breaking changes without ADR + major bump. Golden hex in `test-vectors/` runs on every CI (`conformance/runner/run.py`, `implementations/go`).
