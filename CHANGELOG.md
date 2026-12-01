@@ -5,7 +5,15 @@ All notable changes to the Last State Protocol (LEP).
 ## [Unreleased]
 
 ### Added
-- **Cross-repo consumer certification gate** — `tools/verify_vendored.py` checks
+- **TLV 23 `POWERFAIL_SEAL`** - registry entry for the 13-byte power-fail seal
+  (`encoding u8 | reason u8 | tier u8 | vcap_mv u16 | boot_id u32 | fault u32`),
+  matching the Latch encoder byte for byte. Adds the
+  `valid/latch-powerfail-seal.hex` golden vector, the `TLVPowerfailSeal`
+  constant in the Go reference codec, and a reference test that pins the field
+  layout. Additive: a receiver that does not know type 23 skips it by length,
+  so no wire version changes. Host-tested only; no physical brownout HIL
+  evidence.
+- **Cross-repo consumer certification gate** - `tools/verify_vendored.py` checks
   any checked-out Relay/Trace vendored vectors against `test-vectors/manifest.json`
   (SKIPs repos that are not checked out; best-effort because consumers are private).
   CI runs it via `.github/workflows/consumer-vectors.yml`.

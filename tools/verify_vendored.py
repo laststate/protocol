@@ -1,30 +1,29 @@
 #!/usr/bin/env python3
 """Cross-repo consumer certification gate for LEP golden vectors.
 
-This is a BEST-EFFORT check. The Relay and Trace repos that consume the
-protocol golden vectors are PRIVATE, so CI cannot `git checkout` them with the
-default GITHUB_TOKEN. The workaround is that those repos re-vendor the protocol
-vectors under their own `internal/lep/testdata/protocol-vectors/` and run
-`TestProtocolVectors` against the copy.
+Best-effort check. The Relay and Trace repos that consume the protocol golden
+vectors are private, so CI cannot `git checkout` them with the default
+GITHUB_TOKEN. Those repos re-vendor the protocol vectors under their own
+`internal/lep/testdata/protocol-vectors/` and run `TestProtocolVectors`
+against the copy.
 
-This script certifies that every *checked-out* consumer's vendored copy still
-matches the source of truth (`test-vectors/manifest.json` in this repo). It is
-designed to be safe to run in any environment:
+This script certifies that every checked-out consumer's vendored copy still
+matches the source of truth (`test-vectors/manifest.json` in this repo):
 
-  * If a consumer repo is not checked out (the CI / local scenario), the
-    consumer directory will not exist. That is not an error: we print a clear
-    SKIP line and move on. The gate passes (exit 0) when no consumers are
-    present, or when every present consumer matches.
-  * If a consumer repo IS checked out and its vendored copy diverges from the
-    source of truth, that is a real certification failure (exit 1).
+  * If a consumer repo is not checked out, the consumer directory will not
+    exist. That is not an error: it prints a SKIP line and moves on. The gate
+    passes (exit 0) when no consumers are present, or when every present
+    consumer matches.
+  * If a consumer repo is checked out and its vendored copy diverges from the
+    source of truth, that is a certification failure (exit 1).
 
 What is checked
 ---------------
 For each present consumer dir it loads `<consumer>/manifest.json` and the
-protocol source `test-vectors/manifest.json`, then asserts that the *set* of
+protocol source `test-vectors/manifest.json`, then asserts that the set of
 vector entries matches on the tuple (path, kind, id).
 
-Optionally (default ON; disable with LEP_SKIP_CONTENT=1) it also compares the
+Optionally (default on; disable with LEP_SKIP_CONTENT=1) it also compares the
 stripped bytes of each shared hex vector file, reading both the source
 `test-vectors/<path>` and the consumer `<consumer>/<path>` and comparing them
 after whitespace stripping.

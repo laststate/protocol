@@ -7,7 +7,7 @@
 
 ## Overview
 
-Attachment chunks enable large payloads (crash dumps, logs, binaries) to be transmitted within Latch envelopes.
+Attachment chunks carry large payloads (crash dumps, logs, binaries) inside Latch envelopes.
 
 **This spec is frozen as of LEP v1.0.0. No backward-incompatible changes will be made.**
 

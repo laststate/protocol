@@ -7,7 +7,7 @@
 
 ## Overview
 
-Batch envelopes allow multiple Latch envelopes to be transmitted together for efficiency.
+Batch envelopes carry several Latch envelopes in a single transmission.
 
 **This spec is frozen as of LEP v1.0.0. No backward-incompatible changes will be made.**
 

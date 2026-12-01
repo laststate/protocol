@@ -13,7 +13,6 @@ import (
 	"github.com/laststate/protocol/implementations/go/lep"
 )
 
-// bytesEqual returns true if two byte slices are equal.
 func bytesEqual(a, b []byte) bool {
 	if len(a) != len(b) {
 		return false
@@ -26,7 +25,6 @@ func bytesEqual(a, b []byte) bool {
 	return true
 }
 
-// base64Encode encodes bytes to standard base64.
 func base64Encode(data []byte) string {
 	return base64.StdEncoding.EncodeToString(data)
 }
@@ -79,20 +77,17 @@ func TestSealOpenAEAD(t *testing.T) {
 	keys := []lep.Key{generateKey(1)}
 	ring := lep.NewMemoryKeyring(keys, 1, 1)
 
-	// Create a plain envelope.
 	payload := []byte{0x01, 0x00, 0x02, 0x00, 0xab, 0xcd}
 	plain, err := lep.Encode(lep.Envelope{Version: 1, Type: 2, Sequence: 10, EventID: 20}, payload)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	// Seal with encryption.
 	sealed, err := lep.Seal(plain, ring, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	// Verify the sealed envelope has AEAD flags.
 	env, err := lep.Validate(sealed)
 	if err != nil {
 		t.Fatal(err)
@@ -107,19 +102,16 @@ func TestSealOpenAEAD(t *testing.T) {
 		t.Fatal("expected Authenticated flag")
 	}
 
-	// Verify metadata key ID.
 	keyID, ok := lep.MetadataKeyID(sealed)
 	if !ok || keyID != 1 {
 		t.Errorf("metadata key id = %d, want 1", keyID)
 	}
 
-	// Open the sealed envelope.
 	opened, err := lep.Open(sealed, ring)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	// Verify the opened envelope matches the original.
 	openedEnv, err := lep.Validate(opened)
 	if err != nil {
 		t.Fatal(err)
@@ -133,7 +125,6 @@ func TestSealOpenHMAC(t *testing.T) {
 	keys := []lep.Key{generateKey(1)}
 	ring := lep.NewMemoryKeyring(keys, 1, 1)
 
-	// Create a plain envelope.
 	payload := []byte{0x01, 0x00, 0x02, 0x00, 0xab, 0xcd}
 	plain, err := lep.Encode(lep.Envelope{Version: 1, Type: 2, Sequence: 10, EventID: 20}, payload)
 	if err != nil {
@@ -146,7 +137,6 @@ func TestSealOpenHMAC(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Verify the sealed envelope has Authenticated flag.
 	env, err := lep.Validate(sealed)
 	if err != nil {
 		t.Fatal(err)
@@ -158,13 +148,11 @@ func TestSealOpenHMAC(t *testing.T) {
 		t.Fatal("expected Authenticated flag")
 	}
 
-	// Open the sealed envelope.
 	opened, err := lep.Open(sealed, ring)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	// Verify the opened envelope matches the original.
 	openedEnv, err := lep.Validate(opened)
 	if err != nil {
 		t.Fatal(err)
@@ -178,7 +166,6 @@ func TestOpenWithWrongKey(t *testing.T) {
 	keys := []lep.Key{generateKey(1)}
 	ring := lep.NewMemoryKeyring(keys, 1, 1)
 
-	// Create and seal a plain envelope.
 	payload := []byte{0x01, 0x00, 0x02, 0x00, 0xab, 0xcd}
 	plain, err := lep.Encode(lep.Envelope{Version: 1, Type: 2, Sequence: 10, EventID: 20}, payload)
 	if err != nil {
@@ -189,7 +176,6 @@ func TestOpenWithWrongKey(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Try to open with a different key.
 	wrongRing := lep.NewMemoryKeyring([]lep.Key{generateKey(2)}, 2, 2)
 	_, err = lep.Open(sealed, wrongRing)
 	if err == nil {
@@ -201,7 +187,6 @@ func TestOpenTamperedEnvelope(t *testing.T) {
 	keys := []lep.Key{generateKey(1)}
 	ring := lep.NewMemoryKeyring(keys, 1, 1)
 
-	// Create and seal a plain envelope.
 	payload := []byte{0x01, 0x00, 0x02, 0x00, 0xab, 0xcd}
 	plain, err := lep.Encode(lep.Envelope{Version: 1, Type: 2, Sequence: 10, EventID: 20}, payload)
 	if err != nil {
@@ -212,7 +197,6 @@ func TestOpenTamperedEnvelope(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Tamper with the ciphertext.
 	tampered := append([]byte(nil), sealed...)
 	if len(tampered) > lep.HeaderSize+lep.AEADMetadataSize+1 {
 		tampered[lep.HeaderSize+lep.AEADMetadataSize+1] ^= 0xff
@@ -225,13 +209,11 @@ func TestOpenTamperedEnvelope(t *testing.T) {
 }
 
 func TestParseKeyMaterial(t *testing.T) {
-	// Generate a test key.
 	key := make([]byte, 32)
 	if _, err := rand.Read(key); err != nil {
 		t.Fatal(err)
 	}
 
-	// Test hex parsing.
 	got, err := lep.ParseKeyMaterial("hex:" + hex.EncodeToString(key))
 	if err != nil {
 		t.Fatal(err)
@@ -240,7 +222,6 @@ func TestParseKeyMaterial(t *testing.T) {
 		t.Errorf("hex parse mismatch")
 	}
 
-	// Test base64 parsing.
 	got, err = lep.ParseKeyMaterial("base64:" + base64Encode(key))
 	if err != nil {
 		t.Fatal(err)
@@ -249,13 +230,11 @@ func TestParseKeyMaterial(t *testing.T) {
 		t.Errorf("base64 parse mismatch")
 	}
 
-	// Test empty input.
 	_, err = lep.ParseKeyMaterial("")
 	if err == nil {
 		t.Fatal("expected error for empty input")
 	}
 
-	// Test wrong size.
 	_, err = lep.ParseKeyMaterial("hex:010203")
 	if err == nil {
 		t.Fatal("expected error for wrong key size")
@@ -263,13 +242,11 @@ func TestParseKeyMaterial(t *testing.T) {
 }
 
 func TestKeyIDConversion(t *testing.T) {
-	// Test KeyIDFromString.
 	id := lep.KeyIDFromString("test")
 	if len(id) != lep.KeyIDSize {
 		t.Errorf("KeyIDFromString length = %d, want %d", len(id), lep.KeyIDSize)
 	}
 
-	// Test KeyIDFromNumeric / NumericIDFromKeyID round-trip.
 	id = lep.KeyIDFromNumeric(42)
 	if lep.NumericIDFromKeyID(id) != 42 {
 		t.Errorf("round-trip failed: %d -> %d", 42, lep.NumericIDFromKeyID(id))
@@ -281,7 +258,6 @@ func TestBuildMemoryKeyring(t *testing.T) {
 		{NumericID: 1, Key: make([]byte, 32)},
 		{NumericID: 2, Key: make([]byte, 32)},
 	}
-	// Fill keys with random data.
 	for i := range keys {
 		if _, err := rand.Read(keys[i].Key); err != nil {
 			t.Fatal(err)
@@ -299,7 +275,6 @@ func TestBuildMemoryKeyring(t *testing.T) {
 		t.Fatal("expected auth key")
 	}
 
-	// Test with empty keys.
 	_, err = lep.BuildMemoryKeyring(nil, "1", "2")
 	if err == nil {
 		t.Fatal("expected error for empty keys")
@@ -309,7 +284,6 @@ func TestBuildMemoryKeyring(t *testing.T) {
 func TestReplayCache(t *testing.T) {
 	cache := lep.NewReplayCache(100)
 
-	// First observation.
 	same, conflict := cache.Check("src1", 1, []byte("payload"))
 	if same || conflict {
 		t.Errorf("first observation: same=%v, conflict=%v", same, conflict)
@@ -352,7 +326,6 @@ func TestStreamFrameEncodeDecode(t *testing.T) {
 	envelope := []byte("test-envelope-data")
 	framed := lep.EncodeLatchStream(envelope)
 
-	// Verify frame structure.
 	if len(framed) < lep.LSHeaderSize+lep.LSTailSize {
 		t.Fatal("frame too short")
 	}
@@ -363,7 +336,6 @@ func TestStreamFrameEncodeDecode(t *testing.T) {
 		t.Fatal("bad version")
 	}
 
-	// Parse it back.
 	parsed, consumed, err := lep.ParseLatchStream(framed)
 	if err != nil {
 		t.Fatal(err)
@@ -395,7 +367,6 @@ func TestLSAKEncodeDecode(t *testing.T) {
 }
 
 func TestDecodeTLVs(t *testing.T) {
-	// Create a plain envelope with TLVs.
 	fields := []lep.TLV{
 		{Type: lep.TLVIdentity, Value: []byte("device-001")},
 		{Type: lep.TLVHealth, Value: []byte{0x01}},
@@ -405,7 +376,6 @@ func TestDecodeTLVs(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Decode without ring (plain envelope).
 	tlvs, err := lep.DecodeTLVs(plain, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -419,14 +389,12 @@ func TestDecodeTLVs(t *testing.T) {
 }
 
 func TestDecodeTLVsRequiresRing(t *testing.T) {
-	// Create a sealed envelope.
 	keys := []lep.Key{generateKey(1)}
 	ring := lep.NewMemoryKeyring(keys, 1, 1)
 	payload := []byte{0x01, 0x00, 0x02, 0x00, 0xab, 0xcd}
 	plain, _ := lep.Encode(lep.Envelope{Version: 1, Type: 1}, payload)
 	sealed, _ := lep.Seal(plain, ring, true)
 
-	// Decode without ring should fail.
 	_, err := lep.DecodeTLVs(sealed, nil)
 	if err == nil {
 		t.Fatal("expected error without ring")
@@ -497,7 +465,6 @@ func TestGoldenAEAD(t *testing.T) {
 			if !bytesEqual(opened, plain) {
 				t.Fatalf("golden AEAD plaintext mismatch\n got %x\nwant %x", opened, plain)
 			}
-			// Tampering with the tag must fail.
 			tampered := append([]byte(nil), sealed...)
 			tampered[len(tampered)-1] ^= 0xff
 			if _, err := lep.Open(tampered, ring); err == nil {
