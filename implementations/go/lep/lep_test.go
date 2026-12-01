@@ -141,6 +141,7 @@ func TestTLVTypesRegistryValues(t *testing.T) {
 		"TLVMemory": 13, "TLVStack": 14, "TLVHeap": 15, "TLVCPU64": 16,
 		"TLVBlackbox": 17, "TLVMission": 18, "TLVTimeSync": 19,
 		"TLVProvisioning": 20, "TLVSupervisor": 21, "TLVEnvironment": 22,
+		"TLVPowerfailSeal": 23,
 	}
 	values := map[string]uint16{
 		"TLVIdentity": lep.TLVIdentity, "TLVReset": lep.TLVReset, "TLVEvent": lep.TLVEvent,
@@ -151,11 +152,56 @@ func TestTLVTypesRegistryValues(t *testing.T) {
 		"TLVCPU64": lep.TLVCPU64, "TLVBlackbox": lep.TLVBlackbox, "TLVMission": lep.TLVMission,
 		"TLVTimeSync": lep.TLVTimeSync, "TLVProvisioning": lep.TLVProvisioning,
 		"TLVSupervisor": lep.TLVSupervisor, "TLVEnvironment": lep.TLVEnvironment,
+		"TLVPowerfailSeal": lep.TLVPowerfailSeal,
 	}
 	for name, want := range expected {
 		if got := values[name]; got != want {
 			t.Errorf("%s = %d, want %d", name, got, want)
 		}
+	}
+}
+
+func TestGoldenPowerfailSeal(t *testing.T) {
+	raw := loadHex(t, "valid/latch-powerfail-seal.hex")
+	env, err := lep.Validate(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if env.Version != lep.Version2 {
+		t.Fatalf("version = %d, want %d", env.Version, lep.Version2)
+	}
+	fields, err := lep.TLVs(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(fields) != 1 {
+		t.Fatalf("got %d TLVs, want 1", len(fields))
+	}
+	if fields[0].Type != lep.TLVPowerfailSeal {
+		t.Fatalf("TLV type = %d, want %d", fields[0].Type, lep.TLVPowerfailSeal)
+	}
+	// encoding u8 | reason u8 | tier u8 | vcap_mv u16 | boot_id u32 | fault u32
+	v := fields[0].Value
+	if len(v) != 13 {
+		t.Fatalf("POWERFAIL_SEAL length = %d, want 13", len(v))
+	}
+	if v[0] != 1 {
+		t.Errorf("encoding = %d, want 1", v[0])
+	}
+	if v[1] != 1 {
+		t.Errorf("reason = %d, want 1 (brownout)", v[1])
+	}
+	if v[2] != 1 {
+		t.Errorf("tier = %d, want 1 (backup RAM)", v[2])
+	}
+	if got := binary.LittleEndian.Uint16(v[3:5]); got != 3300 {
+		t.Errorf("vcap_mv = %d, want 3300", got)
+	}
+	if got := binary.LittleEndian.Uint32(v[5:9]); got != 7 {
+		t.Errorf("boot_id = %d, want 7", got)
+	}
+	if got := binary.LittleEndian.Uint32(v[9:13]); got != 0 {
+		t.Errorf("fault = %d, want 0", got)
 	}
 }
 

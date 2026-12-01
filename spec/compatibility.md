@@ -35,6 +35,17 @@ and the version-bound HKDF info label (§6.4 of [`lep-v2.md`](lep-v2.md)).
 
 Flag semantics are identical across v1 and v2.
 
+## TLV types
+
+New TLV types are **additive**. A type number that a receiver does not know
+is skipped by its length field, so registering a new type never changes the
+wire version and never invalidates an existing envelope.
+
+| Type | Name | Registered | Notes |
+|-----:|------|-----------|-------|
+| 22 | ENVIRONMENT | v2.0.0 | Environmental context. |
+| 23 | POWERFAIL_SEAL | v2.0.0 | 13-byte power-fail seal. Additive. Host-tested only — no physical brownout HIL evidence. Receivers that predate it skip type 23 by length. |
+
 ## Resolved product mismatches (historical)
 
 | Topic | Resolution |

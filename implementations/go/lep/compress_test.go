@@ -9,7 +9,6 @@ import (
 	"github.com/laststate/protocol/implementations/go/lep"
 )
 
-// bigTLVs builds a TLV payload large enough to benefit from compression.
 func bigTLVs(t *testing.T) []byte {
 	t.Helper()
 	payload := bytes.Repeat([]byte("repetitive-payload-content-"), 64)
@@ -46,7 +45,6 @@ func TestCompressPayloadRoundTrip(t *testing.T) {
 	if !bytes.Equal(restored, plain) {
 		t.Fatal("round-trip mismatch")
 	}
-	// Round trip through DecodeTLVs must yield the original TLVs.
 	tlvs, err := lep.DecodeTLVs(compressed, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -62,7 +60,6 @@ func TestCompressPayloadRejectsAuthenticated(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Seal it so flags != 0.
 	keys := []lep.Key{generateKey(1)}
 	ring := lep.NewMemoryKeyring(keys, 1, 1)
 	sealed, err := lep.Seal(plain, ring, true)
@@ -92,7 +89,6 @@ func TestDecompressPayloadRejectsSealed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Simulate a compressed+authenticated envelope (flag combo) -> must fail.
 	bad := append([]byte(nil), compressed...)
 	bad[7] |= lep.FlagAuthenticated
 	if _, err := lep.DecompressPayload(bad); err == nil {
@@ -110,7 +106,6 @@ func TestDecompressPayloadGarbage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Corrupt the compressed stream (flip a payload byte) -> zstd must fail.
 	bad := append([]byte(nil), compressed...)
 	bad[lep.HeaderSize+2] ^= 0xff
 	if _, err := lep.DecompressPayload(bad); err == nil {
@@ -272,12 +267,10 @@ func TestOpenHMACAuthOnlyErrorPaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Wrong key must fail.
 	otherRing := lep.NewMemoryKeyring([]lep.Key{generateKey(99)}, 1, 1)
 	if _, err := lep.Open(sealed, otherRing); err == nil {
 		t.Fatal("wrong key must fail")
 	}
-	// Tampered HMAC must fail.
 	bad := append([]byte(nil), sealed...)
 	bad[len(bad)-1] ^= 0xff
 	if _, err := lep.Open(bad, ring); err == nil {
@@ -311,7 +304,6 @@ func TestDecodeTLVsErrors(t *testing.T) {
 	if _, err := lep.DecodeTLVs([]byte("garbage"), nil); err == nil {
 		t.Fatal("garbage must fail")
 	}
-	// Sealed without ring -> must fail.
 	payload := []byte{0x01, 0x00, 0x02, 0x00, 0xab, 0xcd}
 	plain, err := lep.Encode(lep.Envelope{Version: 1, Type: 2, Sequence: 7, EventID: 9}, payload)
 	if err != nil {

@@ -82,6 +82,10 @@ const (
 	TLVEnvironment  uint16 = 22 // environmental context
 )
 
+// TLVPowerfailSeal is the power-fail seal record. Declared separately so the
+// registry block above keeps its original alignment.
+const TLVPowerfailSeal uint16 = 23 // power-fail seal (host-tested, not HIL-qualified)
+
 // Error kinds for validation failures.
 type ErrorKind string
 

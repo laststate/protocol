@@ -6,7 +6,7 @@
 
 ## Overview
 
-This document specifies the signature scheme used by Latch envelopes to ensure integrity and authenticity of telemetry data.
+This document specifies the signature scheme used by Latch envelopes for telemetry integrity and authenticity.
 
 ## Signature Algorithm
 

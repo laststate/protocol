@@ -37,6 +37,7 @@ type u16 LE | length u16 LE | value[length]
 | 20 | PROVISIONING | no |
 | 21 | SUPERVISOR | no |
 | 22 | ENVIRONMENT | no |
+| 23 | POWERFAIL_SEAL | no |
 | 0x0020–0x0021 | attachment meta/chunk | yes (chunk) |
 | 0x0030 | probe waveform (reserved) | — |
 | 0x8000–0x8FFF | vendor | — |
@@ -211,3 +212,16 @@ flags u16 | sample_count u32 | leak_events u32`
 
 Encoding is `1`. Environment flags are bit 0 leak detected, bit 1 water
 ingress, bit 2 pressure-sensor fault, and bit 3 vibration limit.
+
+## 23 POWERFAIL_SEAL (13 bytes)
+
+`encoding u8 | reason u8 | tier u8 | vcap_mv u16 | boot_id u32 | fault u32`
+
+Encoding is `1`. `reason` is the producer's power-fail reason (0 none,
+1 brownout, 2 supply loss, 3 PVD); `tier` is the retention tier that held the
+seal (0 RAM, 1 backup RAM). A producer emits at most one value per envelope and
+only when the retained seal validated; a consumer MUST ignore a structurally
+invalid value instead of reconstructing it.
+
+This TLV is host-tested only. No physical brownout HIL evidence exists yet —
+see `latch/docs/known-limitations.md` before relying on it in production.
