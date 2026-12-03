@@ -1,4 +1,7 @@
-# LEP v2.0.0 — Frozen (reference, not a product)
+# LEP v2.0.0 — Frozen reference
+
+> v2 is a frozen reference specification. It is **not a shipped product wire**:
+> all shipped products currently use v1 (see `laststate/docs/compatibility.md`).
 
 > Decision 2026-08-26 (superseded 2026-11-30): LEP remains an **open standard /
 > reference contract**, but Relay and Trace **are products (SKUs)**, not mere
