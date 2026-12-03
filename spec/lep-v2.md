@@ -59,7 +59,7 @@ never a host-endian integer constant alone.
 | Value | Meaning |
 |------:|---------|
 | 1 | LEP v1 Core ([`lep-v1.md`](lep-v1.md)) — MUST still be accepted |
-| 2 | LEP v2 Core (this document) — default for new producers |
+| 2 | LEP v2 Core (this document) — frozen reference; shipped products emit v1 |
 | other | Unsupported — receiver MUST reject |
 
 Decoders that understand v2 MUST also accept v1 (backward compatibility).

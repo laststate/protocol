@@ -230,3 +230,14 @@ invalid value instead of reconstructing it.
 
 This TLV is host-tested only. No physical brownout HIL evidence exists yet —
 see `latch/docs/known-limitations.md` before relying on it in production.
+
+## 24 CAPABILITIES (8 bytes)
+
+`profile_id u8 | profile_name_len u8 | profile_name_bytes[profile_name_len] |
+feature_bits u32` (length varies; value is `2 + profile_name_len + 4` bytes).
+
+Emitted by Latch when `LS_ENABLE_CAPABILITIES_TLV` is on (the default for
+STANDARD+RICH profiles; off for minimal). Unknown consumers skip type 24 by
+length. The name is bounded; receivers MUST NOT infer capabilities from absence.
+This TLV is host-tested; no physical qualification beyond the single ESP32
+fixture is claimed.
