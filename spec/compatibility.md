@@ -6,22 +6,29 @@ Header `version` is the wire major. Unknown major → reject. Unknown TLVs → s
 
 | Version | Status | Notes |
 |--------:|--------|-------|
-| 1 | Supported | [`lep-v1.md`](lep-v1.md) |
-| 2 | Supported (default for new producers) | [`lep-v2.md`](lep-v2.md) |
+| 1 | Supported — **product wire contract** | [`lep-v1.md`](lep-v1.md) |
+| 2 | Reference only — experimental, **not shipped by any product** | [`lep-v2.md`](lep-v2.md) |
 
 v2 keeps the v1 fixed header layout, flags, CRC algorithm, TLV shape, and
 security layouts. The only functional difference is the wire `version` byte
 and the version-bound HKDF info label (§6.4 of [`lep-v2.md`](lep-v2.md)).
 
+The buyer-facing matrix in `laststate/docs/compatibility.md` is authoritative
+for what ships. As of 2026-11-29 every shipped product (Latch, Relay, Trace,
+CLI, Simulator) emits/consumes **v1**; v2 is a frozen reference, not a default
+for new producers. Promoting v2 requires an ADR plus a release gate.
+
 **Compatibility rules:**
 
-1. Producers SHOULD emit v2 unless a deployment constraint requires v1.
+1. Product producers emit v1. A receiver may implement v2 validation as a
+   reference capability, but that does not make v2 a product wire.
 2. Receivers that support v2 MUST also accept v1.
 3. Receivers MUST NOT accept any other version.
 4. Cross-version crypto is impossible by construction: v1 and v2 derive
    distinct keys from the same IKM (different HKDF info labels), so a v1
    sealed envelope can never verify as v2 and vice versa. This is a
-   security feature, not a migration path.
+   security feature, not a migration path. A gateway MUST NOT silently
+   translate between versions.
 
 ## Flags
 

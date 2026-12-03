@@ -86,7 +86,7 @@ Nested strings, field_id 1..15 in order:
 
 reason: 0 UNKNOWN … 4 WATCHDOG, 5 IWDG, 6 WWDG, 7 BROWNOUT, … 13 CLOCK_FAILURE (see Latch `ls_reset_reason`).
 
-## 3 EVENT (28 bytes)
+## 3 EVENT (31 bytes)
 
 | Off | Size | Field |
 |----:|-----:|-------|
@@ -100,6 +100,11 @@ reason: 0 UNKNOWN … 4 WATCHDOG, 5 IWDG, 6 WWDG, 7 BROWNOUT, … 13 CLOCK_FAILU
 | 19 | 4 | repeat_count |
 | 23 | 4 | first_seen_ms |
 | 27 | 4 | last_seen_ms |
+
+The value length is **31 bytes** (3 × u8 + 7 × u32), ending at offset 31. The
+old "28 bytes" heading contradicted the table, the encoder and the golden
+vectors. This correction documents the existing wire contract only — no
+encoder, decoder or field layout was changed.
 
 severity 0..4 = DEBUG..FATAL. capture_level 0..4 = METADATA..FULL.
 
