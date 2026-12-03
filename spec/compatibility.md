@@ -52,7 +52,7 @@ wire version and never invalidates an existing envelope.
 |-----:|------|-----------|-------|
 | 22 | ENVIRONMENT | v2.0.0 | Environmental context. |
 | 23 | POWERFAIL_SEAL | v2.0.0 | 13-byte power-fail seal. Additive. Host-tested only — no physical brownout HIL evidence. Receivers that predate it skip type 23 by length. |
-| 24 | CAPABILITIES | — | 8-byte-class capabilities/profile record. Additive; emitted by Latch when `LS_ENABLE_CAPABILITIES_TLV` is on. Unknown consumers skip by length. See `registry/tlv-types.md`. |
+| 24 | CAPABILITIES | — | 8-byte capabilities/profile record (`encoding u8`, `profile u8`, `architecture u8`, `reserved u8`, `feature_bits u32 LE`). Additive; emitted by Latch when `LS_ENABLE_CAPABILITIES_TLV` is on. Unknown consumers skip by length. See `registry/tlv-types.md`. |
 
 ## Resolved product mismatches (historical)
 
