@@ -33,6 +33,7 @@ jobs:
         with:
           results_file: results.sarif
           results_format: sarif
+          repo_token: ${{ secrets.GH_TOKEN }}
           # publish_results publishes the Scorecard badge/results to the
           # OpenSSF API. It requires a remote run on `main` with
           # `id-token: write` AND `publish_results: true`, and the workflow must
