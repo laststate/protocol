@@ -70,7 +70,7 @@ jobs:
           HASHES=$(sha256sum lep-*.tar.gz checksums.sha256 | base64 -w0)
           echo "hashes=$HASHES" >> "$GITHUB_OUTPUT"
       - name: Create release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v2
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v2
         with:
           tag_name: ${{ github.ref_name }}
           name: Release ${{ github.ref_name }}
@@ -105,7 +105,7 @@ jobs:
           format: spdx-json
           output-file: sbom.spdx.json
       - name: Attach SBOM to release (scaffolding)
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v2
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v2
         with:
           tag_name: ${{ github.ref_name }}
           files: |
