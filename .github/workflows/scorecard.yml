@@ -41,7 +41,7 @@ jobs:
           # `scorecard --local` CANNOT publish a badge; we keep this false here
           # and do not claim any earned badge. To publish, set true in a real
           # pushed run. See BEST-PRACTICES-EVIDENCE.md.
-          publish_results: false
+          publish_results: true
 
       - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
