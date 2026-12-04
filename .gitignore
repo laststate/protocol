@@ -14,3 +14,9 @@ implementations/go/vendor/
 *.test
 coverage
 *.out
+
+# build outputs / CI artifacts
+dist/
+results.sarif
+*.sarif
+

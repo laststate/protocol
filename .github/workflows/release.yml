@@ -2,18 +2,22 @@ name: Release
 on:
   push:
     tags: ['v*']
+
+# Least privilege by default; only specific jobs elevate.
 permissions:
   contents: read
+
 jobs:
   verify-tag:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.26.x'
+          go-version: '1.27.x'
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.12'
@@ -30,26 +34,41 @@ jobs:
       - name: Run reference codec tests
         working-directory: implementations/go
         run: go test ./...
+      - name: Run genvectors tests
+        working-directory: tools/genvectors
+        run: go test ./...
+
   test:
     needs: verify-tag
     uses: ./.github/workflows/ci.yml
+
   publish:
     needs: [verify-tag, test]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
+    outputs:
+      hashes: ${{ steps.hash.outputs.hashes }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Bundle vectors and spec
         shell: bash
         run: |
           mkdir -p dist
           tar -czf "dist/lep-${GITHUB_REF_NAME}-vectors.tar.gz" \
             VERSION test-vectors spec registry
-          (cd dist && sha256sum * > checksums.sha256)
+          (cd dist && sha256sum lep-*.tar.gz > checksums.sha256)
+      - name: Compute base64 subjects for SLSA provenance
+        id: hash
+        shell: bash
+        run: |
+          cd dist
+          HASHES=$(sha256sum lep-*.tar.gz checksums.sha256 | base64 -w0)
+          echo "hashes=$HASHES" >> "$GITHUB_OUTPUT"
       - name: Create release
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v2
         with:
@@ -63,3 +82,76 @@ jobs:
             dist/checksums.sha256
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # SBOM generation + attach-to-release scaffolding. anchore/sbom-action pinned.
+  # Produces CycloneDX + SPDX. Local `syft` output sbom.cdx.json/sbom.spdx.json
+  # is already generated in-repo; this job reproduces it in CI and attaches it
+  # to the release. Not verified remote; scaffolding only.
+  sbom:
+    needs: [verify-tag, test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          format: spdx-json
+          output-file: sbom.spdx.json
+      - name: Attach SBOM to release (scaffolding)
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: |
+            sbom.cdx.json
+            sbom.spdx.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # SLSA build provenance. slsa-github-generator is pinned to a full commit SHA.
+  # NOTE: SLSA level canNOT be earned locally; it requires a real remote run on
+  # a pushed tag. This job produces signed in-toto provenance as an artifact and
+  # uploads it to the release when run remotely. We do not claim any level here.
+  # See SIGNING.md and BEST-PRACTICES-EVIDENCE.md.
+  provenance:
+    needs: [verify-tag, test, publish]
+    permissions:
+      actions: read
+      id-token: write
+      contents: write
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@f7dd8c54c2067bafc12ca7a55595d5ee9b75204a # v2.1.0
+    with:
+      base64-subjects: ${{ needs.publish.outputs.hashes }}
+      upload-assets: true
+    secrets:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Sigstore keyless signing scaffolding for release artifacts. No key is
+  # committed; signing requires a remote run with id-token: write. We do NOT
+  # claim signed releases from a local run.
+  sign:
+    needs: [publish]
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign release artifacts (scaffolding)
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Scaffolding: download release artifacts, then for each artifact:"
+          echo "  cosign sign-blob --yes --output-signature <artifact>.sig <artifact>"
+          echo "Signed tags: create with 'git tag -s v<version>' or gitsign; verify with"
+          echo "  git verify-tag v<version>   or   cosign verify-blob ..."
+          echo "No key material is committed; keyless sigstore uses id-token OIDC."

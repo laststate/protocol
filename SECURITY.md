@@ -1,9 +1,19 @@
 # Security policy
 
+## Disclosure contact
+
 Report suspected vulnerabilities through the repository's [private vulnerability
 reporting form](https://github.com/laststate/protocol/security/advisories/new).
 Do not open a public issue containing device keys, captured memory, exploit
 details, or production endpoint credentials.
+
+An additional `security@<org-domain>` email contact is acceptable only if the
+organization publishes it; **such a `security@` mailbox requires a valid MX
+record on the domain and a human to triage reports.** This repository does not
+assert that a `security@` mailbox currently exists, and no mailbox address is
+fabricated here. The GitHub private vulnerability reporting form above is the
+canonical disclosure contact. Adding/configuring `security@` and its MX record,
+and assigning a human responder, is an organization-level human task.
 
 ## Supported versions
 

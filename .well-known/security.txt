@@ -1,0 +1,7 @@
+Contact: https://github.com/laststate/protocol/security/advisories/new
+Expires: 2027-12-03T00:00:00.000Z
+Preferred-Languages: en
+# NOTE: This file is committed for completeness. This repository does not
+# itself serve a web site; if a web site is served, publish this at
+# https://<domain>/.well-known/security.txt. A `security@` contact requires a
+# valid MX record and a human responder (org-gated; not asserted here).

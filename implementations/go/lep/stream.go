@@ -22,14 +22,14 @@ const (
 
 // LSAK status codes (1-indexed, per spec/framing.md).
 const (
-	LSAckStored          uint8 = 1 // ACK_STORED
-	LSAckDuplicate       uint8 = 2 // ACK_DUPLICATE
-	LSAckNackCorrupt     uint8 = 3 // NACK_CORRUPT
-	LSAckNackUnsupported uint8 = 4 // NACK_UNSUPPORTED
-	LSAckNackBusy        uint8 = 5 // NACK_BUSY
-	LSAckNackTooLarge    uint8 = 6 // NACK_TOO_LARGE
+	LSAckStored           uint8 = 1 // ACK_STORED
+	LSAckDuplicate        uint8 = 2 // ACK_DUPLICATE
+	LSAckNackCorrupt      uint8 = 3 // NACK_CORRUPT
+	LSAckNackUnsupported  uint8 = 4 // NACK_UNSUPPORTED
+	LSAckNackBusy         uint8 = 5 // NACK_BUSY
+	LSAckNackTooLarge     uint8 = 6 // NACK_TOO_LARGE
 	LSAckNackUnauthorized uint8 = 7 // NACK_UNAUTHORIZED
-	LSAckNackInternal    uint8 = 8 // NACK_INTERNAL
+	LSAckNackInternal     uint8 = 8 // NACK_INTERNAL
 )
 
 // LSAK status aliases (1-indexed).

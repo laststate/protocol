@@ -1,0 +1,47 @@
+name: Scorecard
+
+# OpenSSF Scorecard. Runs on push to main + schedule.
+# NOTE: `pull_request_target` is intentionally NOT added; it is unsafe with
+# untrusted checkout. `pull_request` is not added either so results are only
+# produced from the trusted main branch.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 7 * * 1'
+
+# Least privilege. Scorecard's own docs suggest `read-all`; we scope explicitly.
+permissions: read-all
+
+jobs:
+  scorecard:
+    name: Scorecard
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Pinned to a full commit SHA (v2.6.0).
+      - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          # publish_results publishes the Scorecard badge/results to the
+          # OpenSSF API. It requires a remote run on `main` with
+          # `id-token: write` AND `publish_results: true`, and the workflow must
+          # not be named `scorecard` in a way that blocks OIDC. Local
+          # `scorecard --local` CANNOT publish a badge; we keep this false here
+          # and do not claim any earned badge. To publish, set true in a real
+          # pushed run. See BEST-PRACTICES-EVIDENCE.md.
+          publish_results: false
+
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: results.sarif
