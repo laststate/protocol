@@ -4,6 +4,10 @@ updates:
     directory: /implementations/go
     schedule:
       interval: weekly
+  - package-ecosystem: gomod
+    directory: /tools/genvectors
+    schedule:
+      interval: weekly
   - package-ecosystem: github-actions
     directory: /
     schedule:

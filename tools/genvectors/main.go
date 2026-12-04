@@ -23,10 +23,10 @@ import (
 
 // Test-only key material. Never use in production.
 const (
-	testKeyHex  = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-	testKeyID   = uint32(1)
-	testNonce = "000102030405060708090a0b0c0d0e0f1011121314151617"
-	authKeyHex  = "2b7e151628aed2a6abf7158809cf4f3c2b7e151628aed2a6abf7158809cf4f3c"
+	testKeyHex = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+	testKeyID  = uint32(1)
+	testNonce  = "000102030405060708090a0b0c0d0e0f1011121314151617"
+	authKeyHex = "2b7e151628aed2a6abf7158809cf4f3c2b7e151628aed2a6abf7158809cf4f3c"
 )
 
 func must(err error) {

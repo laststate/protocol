@@ -1,0 +1,36 @@
+name: Package
+
+# Packaging scaffolding for the Go module. Does NOT publish to a registry.
+# Go modules are distributed by git tags. See PACKAGING.md.
+on:
+  push:
+    tags: ['v*', 'implementations/go/v*']
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.x'
+          cache-dependency-path: implementations/go/go.sum
+      - name: Verify module
+        working-directory: implementations/go
+        run: |
+          go vet ./...
+          go test ./...
+          go mod verify
+      - name: Package scaffolding (no registry publish)
+        run: |
+          echo "Go module: github.com/laststate/protocol/implementations/go"
+          echo "Distribute via git tag vX.Y.Z and implementations/go/vX.Y.Z."
+          echo "No package registry publish in this scaffolding job."

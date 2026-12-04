@@ -1,6 +1,6 @@
 module github.com/laststate/protocol/implementations/go
 
-go 1.26.0
+go 1.27.4
 
 require (
 	github.com/klauspost/compress v1.20.5
