@@ -65,3 +65,15 @@ jobs:
           python-version: '3.12'
       - name: Run conformance runner
         run: python conformance/runner/run.py
+
+  codegen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12'
+      - name: registry.json in sync with tlv-types.md
+        run: python tools/codegen.py check-sync
+      - name: generated constants up to date
+        run: python tools/codegen.py check

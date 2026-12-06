@@ -1,11 +1,11 @@
-# LEP v2.0.0 — Frozen reference
+# LEP v2.0.0 - Frozen product wire
 
-> v2 is a frozen reference specification. It is **not a shipped product wire**:
-> all shipped products currently use v1 (see `laststate/docs/compatibility.md`).
+> v2 is a frozen, shipped product wire. All products emit v2; v1 is frozen
+> legacy accepted for decoding (see `laststate/docs/compatibility.md`).
 
 > Decision 2026-08-26 (superseded 2026-11-30): LEP remains an **open standard /
 > reference contract**, but Relay and Trace **are products (SKUs)**, not mere
-> references. Latch 1.0 is the product for the device side. The authoritative
+> references. Latch 2.0 is the product for the device side. The authoritative
 > commercial SKU tree is `laststate/docs/POSITIONING.md`; the authoritative
 > wire-version contract is `laststate/docs/compatibility.md`.
 
