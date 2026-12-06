@@ -65,6 +65,12 @@ DEFAULT_CONSUMER_DIRS = [
         os.path.join(PROTOCOL_ROOT, "..", "trace",
                      "internal", "lep", "testdata", "protocol-vectors")
     ),
+    # Latch (C/Rust producer) vendors the protocol vectors under
+    # latch/tests/protocol-vectors and certifies against the source of truth.
+    os.path.normpath(
+        os.path.join(PROTOCOL_ROOT, "..", "latch",
+                     "tests", "protocol-vectors")
+    ),
 ]
 
 

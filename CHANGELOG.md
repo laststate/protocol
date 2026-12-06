@@ -5,6 +5,9 @@ All notable changes to the Last State Protocol (LEP).
 ## [Unreleased]
 
 ### Added
+- **LEP v2 promoted to product wire** — v2 is now shipped by all products; v1 is
+  frozen legacy read-only. See [ADR 002](docs/adr/002-v2-product-wire.md).
+- **TLV 24 `CAPABILITIES`** registered (8-byte; registered v2.0.0).
 - **TLV 23 `POWERFAIL_SEAL`** - registry entry for the 13-byte power-fail seal
   (`encoding u8 | reason u8 | tier u8 | vcap_mv u16 | boot_id u32 | fault u32`),
   matching the Latch encoder byte for byte. Adds the

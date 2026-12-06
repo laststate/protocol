@@ -38,6 +38,7 @@ type u16 LE | length u16 LE | value[length]
 | 21 | SUPERVISOR | no |
 | 22 | ENVIRONMENT | no |
 | 23 | POWERFAIL_SEAL | no |
+| 24 | CAPABILITIES | no |
 | 0x0020–0x0021 | attachment meta/chunk | yes (chunk) |
 | 0x0030 | probe waveform (reserved) | — |
 | 0x8000–0x8FFF | vendor | — |
@@ -232,6 +233,8 @@ This TLV is host-tested only. No physical brownout HIL evidence exists yet —
 see `latch/docs/known-limitations.md` before relying on it in production.
 
 ## 24 CAPABILITIES (8 bytes)
+
+Registered v2.0.0.
 
 `encoding u8 | profile u8 | architecture u8 | reserved u8 | feature_bits u32 LE`.
 
