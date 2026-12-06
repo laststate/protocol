@@ -74,6 +74,13 @@ DEFAULT_CONSUMER_DIRS = [
 ]
 
 
+# Consumer repo roots that vendored protocol registry.json under vendor/protocol/.
+REGISTRY_CONSUMERS = [
+    os.path.normpath(os.path.join(PROTOCOL_ROOT, "..", name))
+    for name in ("latch", "relay", "trace", "cli", "simulator")
+]
+
+
 def emit(msg):
     sys.stdout.write(msg + "\n")
 
@@ -191,6 +198,35 @@ def main(argv):
         checked += 1
         if not certify_consumer(consumer_dir, source_manifest, compare_content):
             failed = True
+
+    # Registry vendoring: consumers that vendored protocol registry.json must match source.
+    source_registry = os.path.join(os.path.dirname(SOURCE_MANIFEST), "..", "registry", "registry.json")
+    source_registry = os.path.normpath(source_registry)
+    registry_checked = 0
+    if os.path.isfile(source_registry):
+        try:
+            src_reg = load_json(source_registry)
+        except (OSError, ValueError) as exc:
+            emit("ERROR: cannot read protocol registry.json: {}".format(exc))
+            return 1
+        for repo in REGISTRY_CONSUMERS:
+            vendored = os.path.normpath(repo + "/vendored/protocol/registry.json")
+            if not os.path.isfile(vendored):
+                continue
+            registry_checked += 1
+            emit("CERTIFY-REGISTRY: {}".format(vendored))
+            try:
+                consumer_reg = load_json(vendored)
+            except (OSError, ValueError) as exc:
+                emit("  FAIL: cannot read vendored registry: {}".format(exc))
+                failed = True
+                continue
+            if consumer_reg != src_reg:
+                emit("  FAIL: vendored registry.json diverges from protocol registry.json")
+                failed = True
+            else:
+                emit("  OK: vendored registry matches source")
+    checked += registry_checked
 
     emit("")
     if checked == 0:
