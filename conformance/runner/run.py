@@ -19,10 +19,11 @@ import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-KNOWN_FLAGS = 0x1F
+KNOWN_FLAGS = 0x3F
 HEADER = 24
 MAX_ENVELOPE = 4 << 20
-ACCEPTED_VERSIONS = (1, 2)
+ACCEPTED_VERSIONS = (1, 2, 3)
+V3_META = 24 + 4 + 32 + 1088 + 64 + 3309
 
 
 def crc32(data: bytes) -> int:
@@ -59,6 +60,9 @@ def validate(data: bytes) -> None:
         raise ValueError("unsupported: version")
     if flags & ~KNOWN_FLAGS:
         raise ValueError("unsupported: flags")
+    hybrid = bool(flags & 0x20)
+    if hybrid and version != 3:
+        raise ValueError("unsupported: hybrid requires v3")
     enc = bool(flags & 0x02)
     aead = bool(flags & 0x04)
     auth = bool(flags & 0x01)
@@ -66,7 +70,9 @@ def validate(data: bytes) -> None:
         raise ValueError("corrupt: flags")
     if aead and not auth:
         raise ValueError("corrupt: flags")
-    meta = 28 if aead else 0
+    if version == 3 and flags not in (0, 0x01 | 0x02 | 0x04 | 0x20):
+        raise ValueError("corrupt: v3 flags")
+    meta = V3_META if hybrid else (28 if aead else 0)
     auth_len = 16 if aead else (32 if auth else 0)
     payload_length = struct.unpack_from("<I", data, 16)[0]
     overhead = HEADER + meta + 4 + auth_len
@@ -138,6 +144,10 @@ def main() -> int:
                 key = keys.get(item.get("key", ""))
                 if key is None:
                     raise ValueError("missing key for crypto-hmac vector")
+            elif kind == "crypto-hybrid":
+                validate(raw)
+                if item.get("version") != 3:
+                    raise ValueError("hybrid vector must be version 3")
             elif kind == "stream":
                 validate_stream(raw)
             elif kind == "lsak":

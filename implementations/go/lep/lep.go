@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Package lep implements LEP v1/v2 validation, encoding, decoding, and crypto.
+// Package lep implements LEP v1/v2/v3 validation, encoding, decoding, and crypto.
 //
 // LEP (Latch Event Protocol) is a binary envelope format for device telemetry.
 // This package provides the complete reference codec including:
@@ -21,10 +21,11 @@
 //
 //	0x01 authenticated  0x02 encrypted  0x04 AEAD  0x08 truncated  0x10 compressed
 //
-// Wire versions: v1 (Version1) and v2 (Version2). Encoders emit Version2 by
-// default; validators accept both so existing v1 envelopes keep decoding.
-// HKDF domain-separated labels are version-bound (see crypto.go), preventing
-// cross-version key-confusion.
+// Wire versions: v1 (Version1), v2 (Version2) and v3 (Version3). Encoders
+// emit Version2 by default; validators accept all three so existing v1
+// envelopes keep decoding. v3 carries the hybrid post-quantum suite described
+// in v3.go. HKDF domain-separated labels are version-bound (see crypto.go),
+// preventing cross-version key-confusion.
 package lep
 
 import (
@@ -40,13 +41,15 @@ const (
 	Magic           = "LSTP"
 	Version1        = 1
 	Version2        = 2
+	Version3        = 3
 
 	FlagAuthenticated uint8 = 1 << 0
 	FlagEncrypted     uint8 = 1 << 1
 	FlagAEAD          uint8 = 1 << 2
 	FlagTruncated     uint8 = 1 << 3 // optional fields omitted
 	FlagCompressed    uint8 = 1 << 4 // zstd of payload; devices do not set this
-	KnownFlags              = FlagAuthenticated | FlagEncrypted | FlagAEAD | FlagTruncated | FlagCompressed
+	FlagHybrid        uint8 = 1 << 5 // v3 hybrid KEM + dual signature suite
+	KnownFlags              = FlagAuthenticated | FlagEncrypted | FlagAEAD | FlagTruncated | FlagCompressed | FlagHybrid
 )
 
 // CRC32 constants.
@@ -143,7 +146,7 @@ func Validate(data []byte) (Envelope, error) {
 		Sequence: binary.LittleEndian.Uint32(data[8:12]), EventID: binary.LittleEndian.Uint32(data[12:16]),
 		PayloadLength: binary.LittleEndian.Uint32(data[16:20]),
 	}
-	if env.Version != Version1 && env.Version != Version2 {
+	if env.Version != Version1 && env.Version != Version2 && env.Version != Version3 {
 		return env, &ValidationError{Kind: ErrorUnsupported, Field: "version", Reason: fmt.Sprintf("unsupported LEP version %d", env.Version)}
 	}
 	if env.Flags&^uint8(KnownFlags) != 0 {
@@ -157,10 +160,23 @@ func Validate(data []byte) (Envelope, error) {
 	}
 
 	metaLen, authLen := 0, 0
-	if env.Flags&FlagAEAD != 0 {
-		metaLen, authLen = 28, 16
-	} else if env.Flags&FlagAuthenticated != 0 {
-		authLen = 32
+	if env.Version == Version3 {
+		switch env.Flags {
+		case 0:
+		case FlagAuthenticated | FlagEncrypted | FlagAEAD | FlagHybrid:
+			metaLen, authLen = V3MetaSize, AEADTagSize
+		default:
+			return env, &ValidationError{Kind: ErrorCorrupt, Field: "flags", Reason: "v3 requires the hybrid suite flags"}
+		}
+	} else {
+		if env.Flags&FlagHybrid != 0 {
+			return env, &ValidationError{Kind: ErrorUnsupported, Field: "flags", Reason: "hybrid suite requires version 3"}
+		}
+		if env.Flags&FlagAEAD != 0 {
+			metaLen, authLen = AEADMetadataSize, AEADTagSize
+		} else if env.Flags&FlagAuthenticated != 0 {
+			authLen = HMACSize
+		}
 	}
 	overhead := HeaderSize + metaLen + 4 + authLen
 	if len(data) < overhead || uint64(env.PayloadLength) != uint64(len(data)-overhead) {
@@ -211,8 +227,8 @@ func Encode(h Envelope, payload []byte) ([]byte, error) {
 	if h.Version == 0 {
 		h.Version = Version2
 	}
-	if h.Version != Version1 && h.Version != Version2 {
-		return nil, &ValidationError{Kind: ErrorUnsupported, Field: "version", Reason: "not 1 or 2"}
+	if h.Version != Version1 && h.Version != Version2 && h.Version != Version3 {
+		return nil, &ValidationError{Kind: ErrorUnsupported, Field: "version", Reason: "not 1, 2 or 3"}
 	}
 	if len(payload) > MaxEnvelopeSize-HeaderSize-4 {
 		return nil, &ValidationError{Kind: ErrorTooLarge, Field: "payload", Reason: "exceeds maximum envelope size"}

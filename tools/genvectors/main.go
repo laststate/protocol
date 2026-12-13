@@ -39,6 +39,14 @@ func hexLine(b []byte) string {
 	return hex.EncodeToString(b) + "\n"
 }
 
+func bytesOf(b byte, n int) []byte {
+	out := make([]byte, n)
+	for i := range out {
+		out[i] = b
+	}
+	return out
+}
+
 func writeHex(root, rel, content string) {
 	path := filepath.Join(root, rel)
 	must(os.MkdirAll(filepath.Dir(path), 0o755))
@@ -80,6 +88,22 @@ func cryptoHMAC(plain []byte) []byte {
 	return sealed
 }
 
+// cryptoHybridV3 seals a v3 envelope with the public test profile. The KEM
+// ciphertext and X25519 ephemeral key are generated fresh on each run.
+func cryptoHybridV3(plain []byte) []byte {
+	keys, err := lep.V3KeysFromSeeds(
+		bytesOf(0x11, lep.V3X25519PrivateSize),
+		bytesOf(0x22, lep.V3KEMSeedSize),
+		bytesOf(0x33, 32),
+		bytesOf(0x44, 32),
+	)
+	must(err)
+	keys.KeyID = 7
+	sealed, err := lep.SealV3(plain, keys, bytesOf(0x55, lep.V3NonceSize))
+	must(err)
+	return sealed
+}
+
 // stream wraps an envelope in Latch Stream framing.
 func stream(env []byte) []byte {
 	return lep.EncodeLatchStream(env)
@@ -94,11 +118,14 @@ func main() {
 
 	plainV1 := plainBasic(1)
 	plainV2 := plainBasic(2)
+	plainV3 := plainBasic(3)
 
 	writeHex(root, "valid/lep-v1-basic.hex", hexLine(plainV1))
 	writeHex(root, "valid/lep-v2-basic.hex", hexLine(plainV2))
+	writeHex(root, "valid/lep-v3-basic.hex", hexLine(plainV3))
 	writeHex(root, "crypto/aead-xchacha-v1.hex", hexLine(cryptoAEAD(plainV1)))
 	writeHex(root, "crypto/aead-xchacha-v2.hex", hexLine(cryptoAEAD(plainV2)))
+	writeHex(root, "crypto/hybrid-v3.hex", hexLine(cryptoHybridV3(plainV3)))
 	writeHex(root, "crypto/hmac-auth-only-v1.hex", hexLine(cryptoHMAC(plainV1)))
 	writeHex(root, "crypto/hmac-auth-only-v2.hex", hexLine(cryptoHMAC(plainV2)))
 	writeHex(root, "transports/latch-stream-basic-v1.hex", hexLine(stream(plainV1)))

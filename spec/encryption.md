@@ -97,8 +97,71 @@ flowchart TD
 
 Default sequence window size: **64**.
 
+## v3 hybrid suite (post-quantum)
+
+Version 3 adds a negotiated hybrid suite. The fixed 24-byte header and CRC
+algorithm are unchanged. Bit 5 (`HYBRID`) marks the suite; it is only valid on
+v3 envelopes, and a v3 envelope with security flags must set
+`AUTHENTICATED | ENCRYPTED | AEAD | HYBRID` together.
+
+### Key agreement
+
+The sender generates an ephemeral X25519 key and encapsulates to the
+recipient's ML-KEM-768 encapsulation key:
+
+```
+x25519 = ECDH(ephemeral_secret, recipient_x25519_public)
+kem    = ML-KEM-768.Encapsulate(recipient_kem_public)
+key    = HKDF-SHA256(salt, x25519 || kem_shared, info, 32)
+salt   = header[0:20] || nonce || key_id
+info   = "laststate/latch/hybrid/v3/kem"
+```
+
+`x25519` is 32 bytes and `kem_shared` is 32 bytes, so the HKDF input key
+material is 64 bytes. Both contributions are required; if either provider
+fails, the envelope is rejected. No primitive is implemented locally — Go uses
+`crypto/ecdh` and `crypto/mlkem`; other consumers must use a maintained
+provider implementing the same FIPS 203 operation.
+
+### Metadata (4521 bytes)
+
+| Offset | Size | Field |
+|-------:|-----:|-------|
+| 0 | 24 | Nonce |
+| 24 | 4 | key_id u32 LE |
+| 28 | 32 | X25519 ephemeral public key |
+| 60 | 1088 | ML-KEM-768 ciphertext |
+| 1148 | 64 | Ed25519 signature |
+| 1212 | 3309 | ML-DSA-65 signature |
+
+### Wire
+
+| Region | Size |
+|--------|-----:|
+| Fixed header | 24 |
+| Metadata | 4521 |
+| Ciphertext | payload_length |
+| Payload CRC | 4 = CRC32(metadata \|\| ciphertext) |
+| Poly1305 tag | 16 |
+
+AAD is `header(24) || metadata_prefix(1148)`. The signatures cover
+`header || metadata_prefix || ciphertext`, each with its own domain-separated
+label (`laststate/latch/hybrid/v3/ed25519`,
+`laststate/latch/hybrid/v3/mldsa65`) and a NUL separator. Both signatures must
+verify before decryption. The AEAD key remains 256 bits and XChaCha20-Poly1305
+is unchanged.
+
+### Negotiation
+
+A receiver policy has a minimum version. `Negotiate` rejects version 0,
+unknown versions and any version below the minimum. `StrictV3` sets the
+minimum to 3, so a v1/v2 envelope is refused rather than silently downgraded.
+Migration deployments keep `MinVersion=1` until every producer is on v3.
+
+Golden: [`../test-vectors/crypto/hybrid-v3.hex`](../test-vectors/crypto/hybrid-v3.hex).
+
 ## Non-goals
 
-- Asymmetric envelope signatures (see signatures.md for bundles)
 - Gateway-only historical metadata packing (removed; use device path)
-- Per-version cipher suites (v1 and v2 use the same algorithms)  
+- Separate cipher suites for v1 and v2 (both use the same algorithms)
+- Making the hybrid suite mandatory on constrained firmware; it is negotiated  

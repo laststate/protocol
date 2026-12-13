@@ -1,6 +1,6 @@
 # Compatibility
 
-Header `version` is the wire major. Unknown major → reject. Unknown TLVs → skip by length. Unknown flag bits outside `0x1F` → reject.
+Header `version` is the wire major. Unknown major → reject. Unknown TLVs → skip by length. Unknown flag bits outside `0x3F` → reject.
 
 ## Versions
 
@@ -8,6 +8,7 @@ Header `version` is the wire major. Unknown major → reject. Unknown TLVs → s
 |--------:|--------|-------|
 | 1 | Supported — **product wire contract** | [`lep-v1.md`](lep-v1.md) |
 | 2 | Reference only — experimental, **not shipped by any product** | [`lep-v2.md`](lep-v2.md) |
+| 3 | **Hybrid post-quantum** — negotiated suite; X25519 + ML-KEM-768 and Ed25519 + ML-DSA-65 | [`encryption.md`](encryption.md) |
 
 v2 keeps the v1 fixed header layout, flags, CRC algorithm, TLV shape, and
 security layouts. The only functional difference is the wire `version` byte
@@ -29,6 +30,10 @@ for new producers. Promoting v2 requires an ADR plus a release gate.
    sealed envelope can never verify as v2 and vice versa. This is a
    security feature, not a migration path. A gateway MUST NOT silently
    translate between versions.
+5. v3 uses a separate KDF label and a different metadata layout. A receiver
+   with `MinVersion=3` refuses v1/v2 rather than downgrading. During migration
+   the policy stays at `MinVersion=1` and v3 is offered only to peers that
+   advertise the capability.
 
 ## Flags
 
@@ -39,8 +44,10 @@ for new producers. Promoting v2 requires an ADR plus a release gate.
 | 2 | AEAD |
 | 3 | TRUNCATED |
 | 4 | COMPRESSED (gateway zstd only) |
+| 5 | HYBRID (v3 hybrid suite only) |
 
-Flag semantics are identical across v1 and v2.
+Flag semantics are identical across v1 and v2. Bit 5 is reserved on v1/v2 and
+MUST be rejected there; on v3 it is required whenever security flags are set.
 
 ## TLV types
 
