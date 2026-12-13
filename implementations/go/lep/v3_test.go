@@ -5,6 +5,7 @@ package lep
 
 import (
 	"bytes"
+	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/mlkem"
 	"encoding/binary"
@@ -213,6 +214,107 @@ func TestV3GoldenVector(t *testing.T) {
 	}
 	if env.Version != Version3 {
 		t.Fatalf("golden vector opened as version %d", env.Version)
+	}
+}
+
+func TestV3GeneratedKeys(t *testing.T) {
+	keys, err := NewV3Keys()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if keys.X25519Secret == nil || keys.KEMDecapsule == nil || keys.KEMEncapsule == nil ||
+		len(keys.EdPrivate) != ed25519.PrivateKeySize || keys.MLDSAPrivate == nil {
+		t.Fatal("generated profile is incomplete")
+	}
+	plain := v3Plain(t)
+	sealed, err := SealV3(plain, keys, bytesRepeat(0x61, V3NonceSize))
+	if err != nil {
+		t.Fatal(err)
+	}
+	opened, err := OpenV3(sealed, keys)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(opened, plain) {
+		t.Fatal("generated profile round trip mismatch")
+	}
+}
+
+func TestV3SeedValidation(t *testing.T) {
+	validX := bytesRepeat(0x11, V3X25519PrivateSize)
+	validKEM := bytesRepeat(0x22, V3KEMSeedSize)
+	validEd := bytesRepeat(0x33, ed25519.SeedSize)
+	validML := bytesRepeat(0x44, 32)
+
+	tests := []struct {
+		name   string
+		x, kem []byte
+		ed, ml []byte
+	}{
+		{"short x25519", validKEM[:1], validKEM, validEd, validML},
+		{"short kem", validX, validKEM[:8], validEd, validML},
+		{"short ed25519", validX, validKEM, validEd[:4], validML},
+		{"short mldsa", validX, validKEM, validEd, validML[:4]},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := V3KeysFromSeeds(tc.x, tc.kem, tc.ed, tc.ml); err == nil {
+				t.Fatal("invalid seed accepted")
+			}
+		})
+	}
+}
+
+func TestV3SealRejectsMalformedInputs(t *testing.T) {
+	keys := v3TestKeys(t)
+	plain := v3Plain(t)
+
+	if _, err := SealV3(plain[:10], keys, nil); err == nil {
+		t.Fatal("malformed envelope accepted")
+	}
+	if _, err := SealV3(plain, keys, bytesRepeat(0x62, V3NonceSize-1)); err == nil {
+		t.Fatal("short nonce accepted")
+	}
+	v2, err := Encode(Envelope{Version: Version2, Type: 2}, []byte{0x01, 0x00, 0x02, 0x00, 0xaa, 0xbb})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := SealV3(v2, keys, bytesRepeat(0x63, V3NonceSize)); err == nil {
+		t.Fatal("v2 envelope accepted for v3 seal")
+	}
+	tampered := append([]byte(nil), plain...)
+	tampered[7] = FlagTruncated
+	if _, err := SealV3(tampered, keys, bytesRepeat(0x64, V3NonceSize)); err == nil {
+		t.Fatal("flagged envelope accepted for v3 seal")
+	}
+
+}
+
+func TestV3OpenRejectsMalformedInputs(t *testing.T) {
+	keys := v3TestKeys(t)
+	sealed, err := SealV3(v3Plain(t), keys, bytesRepeat(0x66, V3NonceSize))
+	if err != nil {
+		t.Fatal(err)
+	}
+	badFlags := append([]byte(nil), sealed...)
+	badFlags[7] = FlagAuthenticated
+	if _, err := OpenV3(badFlags, keys); err == nil {
+		t.Fatal("non-hybrid envelope accepted by OpenV3")
+	}
+
+	badKey := v3TestKeys(t)
+	badKey.EdPublic = ed25519.PublicKey(bytesRepeat(0x67, ed25519.PublicKeySize))
+	if _, err := OpenV3(sealed, badKey); err == nil {
+		t.Fatal("wrong verification key accepted")
+	}
+
+	badOpen := v3TestKeys(t)
+	badOpen.X25519Secret, err = ecdh.X25519().NewPrivateKey(bytesRepeat(0x68, V3X25519PrivateSize))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := OpenV3(sealed, badOpen); err == nil {
+		t.Fatal("wrong decapsulation identity accepted")
 	}
 }
 
