@@ -5,6 +5,12 @@ All notable changes to the Last State Protocol (LEP).
 ## [Unreleased]
 
 ### Added
+- **LEP v3 hybrid post-quantum suite** — negotiated version 3 with X25519 +
+  ML-KEM-768 key agreement and dual Ed25519 + ML-DSA-65 signatures, domain-separated
+  HKDF, and XChaCha20-Poly1305 payload encryption. Adds `StrictV3` downgrade
+  rejection, the `crypto/hybrid-v3.hex` and `valid/lep-v3-basic.hex` vectors,
+  and [ADR 003](docs/adr/003-lep-v3-hybrid-pq.md). Go toolchain moves to 1.27
+  for the standard-library ML-DSA and ML-KEM packages.
 - **TLV 23 `POWERFAIL_SEAL`** - registry entry for the 13-byte power-fail seal
   (`encoding u8 | reason u8 | tier u8 | vcap_mv u16 | boot_id u32 | fault u32`),
   matching the Latch encoder byte for byte. Adds the
