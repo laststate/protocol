@@ -39,5 +39,4 @@ Create signed tags with `git tag -s v<version>` (GPG) or
 - A human must push a `v*` tag to trigger `release.yml`.
 - `publish_results: true` for Scorecard requires a pushed `main` run with
   `id-token: write`; a local `--local` run cannot publish a badge.
-- Optional: enforce signed tags via branch/tag rulesets (org-gated; see
-  BEST-PRACTICES-EVIDENCE.md human list).
+- Optional: enforce signed tags via branch/tag rulesets (org-gated).
